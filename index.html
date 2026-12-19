@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090814;--ink:#eceaf8;--mute:#9895b8;--faint:#6b6890;
+  --purple:#8b5cf6;--violet:#b9a6ff;--teal:#2dd4bf;--coral:#fb7185;--amber:#fbbf24;
+  --accent:var(--teal);--accent-soft:rgba(45,212,191,.14);--accent-line:rgba(45,212,191,.45);
+  --line:rgba(255,255,255,.10);
+  --sans:"Sora","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,monospace;
+}
+body.mem-off{--accent:#8b88aa;--accent-soft:rgba(139,136,170,.12);--accent-line:rgba(139,136,170,.4)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(640px 460px at 6% -4%,rgba(139,92,246,.34),transparent 70%),
+  radial-gradient(560px 420px at 98% 6%,rgba(45,212,191,.20),transparent 70%),
+  radial-gradient(720px 520px at 55% 108%,rgba(139,92,246,.18),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%)}
+a{color:var(--teal)}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:18px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 26px 60px -24px rgba(0,0,0,.7);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:22px;padding:12px 28px;border-bottom:1px solid var(--line);
+  background:rgba(9,8,20,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand b{display:block;font-size:16px;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;color:var(--mute);font-size:12px;margin-top:-2px}
+nav{display:flex;gap:4px;margin-right:auto;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+nav a{color:var(--mute);text-decoration:none;padding:6px 14px;border-radius:9px;font-weight:500}
+nav a.active{color:var(--ink);background:rgba(255,255,255,.09)}
+nav a:hover{color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;padding:7px 14px 7px 12px;border-radius:12px;border:1px solid var(--accent-line);background:var(--accent-soft);transition:.25s}
+.toggle input{position:absolute;opacity:0}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent-line);animation:pulse 2.2s infinite}
+body.mem-off .pulse{animation:none;box-shadow:none}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.track{width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;transition:.25s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.25s}
+.toggle input:checked+.track{background:linear-gradient(90deg,var(--purple),var(--teal))}
+.toggle input:checked+.track::after{left:21px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.toggle input:focus-visible+.track{outline:2px solid var(--teal);outline-offset:3px}
+
+/* layout */
+.layout{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:24px;padding:26px 28px 60px;max-width:1440px;margin:auto;align-items:start}
+@media(max-width:940px){.layout{grid-template-columns:1fr;padding:18px 16px 48px}.top{position:static;padding:10px 16px;gap:12px;flex-wrap:wrap}}
+.form{padding:22px;position:sticky;top:84px}
+@media(max-width:940px){.form{position:static}}
+.form h1{font-size:19px;margin:0 0 2px;font-weight:700}
+.hint{color:var(--mute);font-size:13px;margin:0 0 14px}
+label.f{display:block;margin:14px 0 5px;font-size:12.5px;color:var(--mute);font-weight:500}
+input[type=text],textarea{width:100%;background:rgba(0,0,0,.30);border:1px solid var(--line);border-radius:11px;color:var(--ink);padding:10px 12px;font:inherit;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;min-height:80px}
+textarea.mono{font-family:var(--mono);font-size:12.5px;line-height:1.5}
+::placeholder{color:var(--faint)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{padding:8px 0;border-radius:10px;font-weight:600;font-size:12.5px;color:var(--mute);background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg button[aria-checked=true]{color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 18px -6px var(--c)}
+.s1{--c:var(--coral)}.s2{--c:var(--amber)}.s3{--c:var(--teal)}.s4{--c:var(--violet)}
+.seg.three{grid-template-columns:repeat(3,1fr)}.o1{--c:var(--teal)}.o2{--c:var(--amber)}.o3{--c:var(--coral)}
+button{font:inherit;font-weight:500;cursor:pointer;border-radius:11px;padding:9px 16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);transition:.18s}
+button:hover:not(:disabled){border-color:var(--accent-line);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{width:100%;padding:12px;font-weight:600;border:none;background:linear-gradient(100deg,#7c4dff,#9b72ff);box-shadow:0 10px 28px -10px rgba(139,92,246,.9)}
+button.primary:hover:not(:disabled){box-shadow:0 14px 34px -10px rgba(139,92,246,1)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+button.ghost{background:none;border:none;color:var(--mute);padding:6px 4px;font-size:13px}
+button.ghost:hover:not(:disabled){color:var(--ink);transform:none}
+.formfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.notice{font-size:12px;color:var(--faint);margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+
+/* banner */
+#banner{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;padding:12px 16px;border-radius:13px;border:1px solid}
+#banner[hidden]{display:none}
+#banner.err{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.5)}
+#banner.ok{background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.5)}
+#banner .ic{font-weight:700}
+
+/* empty + loading */
+.empty{padding:38px 34px}
+.empty svg{display:block;margin:0 0 16px}
+.empty h2{font-size:22px;margin:0 0 6px;font-weight:700;max-width:30ch;line-height:1.3}
+.empty p{color:var(--mute);margin:0 0 20px;max-width:56ch}
+.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.how li{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.how b{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font:600 12px var(--mono)}
+.how span{color:var(--mute);font-size:13.5px}.how strong{color:var(--ink);font-weight:600;display:block}
+.skel{padding:22px;margin-bottom:16px}
+.sk{height:12px;border-radius:6px;margin:12px 0;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16),rgba(255,255,255,.06));background-size:220% 100%;animation:sh 1.4s infinite}
+.sk.w1{width:38%;height:16px}.sk.w2{width:92%}.sk.w3{width:78%}.sk.w4{width:60%}
+@keyframes sh{to{background-position:-220% 0}}
+.status{color:var(--mute);font-size:13px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* results */
+.results.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:1180px){.results.two{grid-template-columns:1fr}}
+.result{padding:22px;margin-bottom:16px}
+.results.two .result{margin:0}
+.result.with{border-color:var(--accent-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px var(--accent-soft),0 26px 60px -24px rgba(0,0,0,.7),0 0 60px -30px var(--accent)}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rhead h2{font-size:15px;margin:0;font-weight:600}
+.meter{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.meter i{display:inline-block;width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-right:-4px}
+.meter.low i:nth-child(1){background:var(--amber)}
+.meter.medium i:nth-child(-n+2){background:var(--violet)}
+.meter.high i{background:var(--teal)}
+.meter span{margin-left:8px}
+.note{font-size:13px;color:var(--amber);margin:10px 0 0;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.28)}
+.cause{font-size:18px;line-height:1.45;font-weight:600;margin:16px 0 4px}
+.sec{margin-top:20px}
+.sec h3{font-size:12.5px;color:var(--mute);margin:0 0 9px;font-weight:600}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);display:grid;place-items:center;font:600 12px var(--mono)}
+ol.steps li::after{content:"";position:absolute;left:12.5px;top:30px;bottom:4px;width:1px;background:var(--line)}
+ol.steps li:last-child{padding-bottom:0}ol.steps li:last-child::after{display:none}
+ul.avoid{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.avoid li{padding:9px 12px 9px 36px;position:relative;border-radius:11px;background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.3)}
+ul.avoid li::before{content:"✕";position:absolute;left:13px;top:9px;color:var(--coral);font-weight:700;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font:600 12px var(--mono);padding:3px 10px;border-radius:8px;background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.55);color:#ddd6fe;text-decoration:none}
+.chip:hover{background:rgba(139,92,246,.35)}
+.runbook{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.runbook code{font:600 13px var(--mono);color:var(--teal);padding:5px 11px;border-radius:9px;background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.3)}
+.copy{padding:5px 11px;font-size:12px}
+.delta{padding:14px 20px;margin-bottom:16px;display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;border-color:var(--accent-line)}
+.delta strong{font-weight:600}.delta span{color:var(--mute)}.delta em{font-style:normal;color:var(--accent);font-weight:600}
+
+/* recalled */
+.recalled{padding:20px 22px}
+.recalled .rh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.recalled h2{font-size:15px;margin:0;font-weight:600}
+.count{font:600 12px var(--mono);padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.memgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.mem{padding:12px 14px;border-radius:13px;background:rgba(0,0,0,.24);border:1px solid var(--line);border-left:3px solid var(--accent)}
+.mem p{margin:8px 0 0;color:#cfcde6;font-size:13px;white-space:pre-wrap;max-height:110px;overflow:auto}
+.recalled .hint{margin:0}
+
+/* health badge */
+.health{display:flex;gap:12px;align-items:center;padding:7px 12px;font-size:12.5px;color:var(--mute);border-radius:12px;background:rgba(255,255,255,.04)}
+.hs{display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block}
+.dot.ok{background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.dot.bad{background:var(--coral);box-shadow:0 0 10px var(--coral)}
+.dot.wait{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+@media(max-width:940px){.health{order:3}}
+/* timing, why matched */
+.timing{margin:6px 0 0;font:12px var(--mono);color:var(--faint)}
+.why{display:flex;gap:10px;align-items:baseline;margin:0 0 7px}
+.why span{color:#cfcde6;font-size:13px}
+/* ask memory */
+.ask{padding:20px 22px;margin-top:16px}
+.ask h2{font-size:15px;margin:0 0 2px;font-weight:600}
+.askrow{display:flex;gap:10px;margin-top:12px}
+.askrow input{flex:1}
+.askrow .primary{width:auto;padding:10px 22px}
+.asksug{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.asksug button{font-size:12.5px;padding:5px 11px;color:var(--mute);border-radius:99px}
+#askout{margin-top:14px}
+.answer{padding:14px 16px;border-radius:13px;background:rgba(0,0,0,.24);border:1px solid var(--line);border-left:3px solid var(--accent)}
+.answer p.ans{margin:0 0 10px;white-space:pre-wrap;line-height:1.65}
+.answer .chips{align-items:center}.answer .chips small{color:var(--faint);font:12px var(--mono);margin-left:auto}
+/* dialog */
+dialog{border:1px solid var(--line);color:var(--ink);background:rgba(18,16,38,.94);backdrop-filter:blur(24px);border-radius:20px;padding:24px;width:min(540px,92vw);box-shadow:0 40px 90px -20px #000}
+dialog::backdrop{background:rgba(5,4,12,.7);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 2px;font-size:19px}
+#rerr{color:var(--coral);font-size:13px;margin:10px 0 0;min-height:1em}
+.dbtns{display:flex;gap:10px;margin-top:16px;align-items:center}
+.dbtns .primary{width:auto;padding:10px 20px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)" opacity=".18"/><rect x=".5" y=".5" width="33" height="33" rx="9.5" fill="none" stroke="url(#lg)"/><path d="M9 22l6-9 5 6 5-9" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="22" r="2.4" fill="#8b5cf6"/><circle cx="15" cy="13" r="2.4" fill="#b9a6ff"/><circle cx="20" cy="19" r="2.4" fill="#5eead4"/><circle cx="25" cy="10" r="2.4" fill="#2dd4bf"/></svg>
+    <div><b>Incident Console</b><small>it remembers every outage</small></div>
+  </a>
+  <nav><a class="active" href="/">Console</a><a href="/history">History</a></nav>
+  <button type="button" class="health" id="health" aria-label="Connection status. Click to re-check."><span class="hs" id="h-hindsight"><i class="dot wait"></i>Hindsight</span><span class="hs" id="h-groq"><i class="dot wait"></i>Groq</span></button>
+  <label class="toggle"><span class="pulse"></span><input type="checkbox" id="mem" checked><span class="track"></span><span id="memLabel">Memory on</span></label>
+</header>
+
+<main class="layout">
+  <section class="glass form">
+    <h1>Report an incident</h1>
+    <p class="hint">Describe what is happening. The agent only suggests; it never runs anything.</p>
+    <form id="form" novalidate>
+      <label class="f" for="service">Service</label>
+      <input type="text" id="service" maxlength="100" placeholder="checkout-api" autocomplete="off">
+      <label class="f" id="sevLabel">Severity</label>
+      <div class="seg" id="sevSeg" role="radiogroup" aria-labelledby="sevLabel">
+        <button type="button" role="radio" class="s1" data-sev="SEV1" aria-checked="false">SEV1</button>
+        <button type="button" role="radio" class="s2" data-sev="SEV2" aria-checked="true">SEV2</button>
+        <button type="button" role="radio" class="s3" data-sev="SEV3" aria-checked="false">SEV3</button>
+        <button type="button" role="radio" class="s4" data-sev="SEV4" aria-checked="false">SEV4</button>
+      </div>
+      <input type="hidden" id="severity" value="SEV2">
+      <label class="f" for="symptoms">Symptoms</label>
+      <textarea id="symptoms" maxlength="2000" placeholder="What are users and dashboards showing?"></textarea>
+      <label class="f" for="logs">Error logs</label>
+      <textarea id="logs" class="mono" maxlength="4000" placeholder="Paste the key error lines"></textarea>
+      <div style="margin-top:18px"><button type="submit" class="primary" id="analyze">Analyze</button></div>
+      <div class="row2">
+        <button type="button" id="compare">Compare memory</button>
+        <button type="button" id="resolveBtn" disabled>Resolve</button>
+      </div>
+      <div class="formfoot"><button type="button" class="ghost" id="sample">Load sample incident</button></div>
+    </form>
+    <p class="notice">Suggestions only. Nothing is executed on any system. Review every step before you act.</p>
+  </section>
+
+  <section aria-live="polite">
+    <div id="banner" hidden role="alert"></div>
+    <div id="out"></div>
+    <section class="glass ask" aria-labelledby="askh">
+      <h2 id="askh">Ask your incident memory</h2>
+      <p class="hint" style="margin:0">Ask across every past incident, for example what usually causes a problem.</p>
+      <form id="askform" class="askrow">
+        <input type="text" id="askq" maxlength="500" placeholder="What usually causes connection pool exhaustion?" aria-label="Question for incident memory" autocomplete="off">
+        <button type="submit" class="primary" id="askbtn">Ask</button>
+      </form>
+      <div class="asksug" id="asksug"></div>
+      <div id="askout" aria-live="polite"></div>
+    </section>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <h2>Resolve incident</h2>
+  <p class="hint">What you enter is saved to memory and used for future incidents.</p>
+  <form id="rform" novalidate>
+    <label class="f" for="cause">Actual root cause</label>
+    <textarea id="cause" maxlength="1000"></textarea>
+    <label class="f" for="worked">What worked (one step per line)</label>
+    <textarea id="worked" maxlength="2000"></textarea>
+    <label class="f" for="failed">What failed (one per line, optional)</label>
+    <textarea id="failed" maxlength="2000"></textarea>
+    <label class="f" for="runbook">Runbook used</label>
+    <input type="text" id="runbook" maxlength="200">
+    <label class="f" id="outLabel">Did the runbook work?</label>
+    <div class="seg three" id="outSeg" role="radiogroup" aria-labelledby="outLabel">
+      <button type="button" role="radio" class="o1" data-outcome="worked" aria-checked="true">Worked</button>
+      <button type="button" role="radio" class="o2" data-outcome="partial" aria-checked="false">Partly</button>
+      <button type="button" role="radio" class="o3" data-outcome="failed" aria-checked="false">Did not work</button>
+    </div>
+    <input type="hidden" id="outcome" value="worked">
+    <p id="rerr" role="alert"></p>
+    <div class="dbtns">
+      <button type="submit" class="primary" id="rsave">Save to memory</button>
+      <button type="button" class="ghost" id="rcancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+// h() builds elements with textContent only, so logs and memories can never inject HTML.
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  kids.flat().forEach(k => e.append(k instanceof Node ? k : document.createTextNode(String(k))));
+  return e;
+}
+let lastIncident = null, lastRunbook = "";
+
+const SAMPLE = {
+  service: "cart-api", severity: "SEV1",
+  symptoms: "Cart and checkout requests are timing out and returning 503 errors. Latency above 30 seconds.",
+  logs: "TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out\nFATAL: remaining connection slots are reserved"
+};
+
+function setSev(v) {
+  $("#severity").value = v;
+  document.querySelectorAll("#sevSeg button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.sev === v)));
+}
+document.querySelectorAll("#sevSeg button").forEach(b => b.addEventListener("click", () => setSev(b.dataset.sev)));
+function setOutcome(v) {
+  $("#outcome").value = v;
+  document.querySelectorAll("#outSeg button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.outcome === v)));
+}
+document.querySelectorAll("#outSeg button").forEach(b => b.addEventListener("click", () => setOutcome(b.dataset.outcome)));
+
+$("#mem").addEventListener("change", e => {
+  $("#memLabel").textContent = e.target.checked ? "Memory on" : "Memory off";
+  document.body.classList.toggle("mem-off", !e.target.checked);
+});
+$("#sample").addEventListener("click", () => {
+  for (const k of ["service", "symptoms", "logs"]) $("#" + k).value = SAMPLE[k];
+  setSev(SAMPLE.severity);
+});
+
+function banner(kind, content) {
+  const b = $("#banner");
+  b.className = kind; b.hidden = !content;
+  b.replaceChildren(...(content ? [h("span", { class: "ic" }, kind === "ok" ? "✓" : "!"), h("div", {}, ...[].concat(content))] : []));
+}
+
+async function api(path, body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 120000);
+  try {
+    const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error(data.error || (data.detail ? "Please check the form: service and symptoms are required." : `Request failed (HTTP ${res.status}).`));
+    return data;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("The request took too long. Try again.");
+    if (e.name === "TypeError") throw new Error("Cannot reach the server. Is it running?");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+function readForm() {
+  const f = { service: $("#service").value.trim(), severity: $("#severity").value, symptoms: $("#symptoms").value.trim(), logs: $("#logs").value.trim() };
+  if (!f.service || !f.symptoms) { banner("err", "Enter a service name and the symptoms first."); return null; }
+  return f;
+}
+
+function skeleton(text) {
+  return h("div", {}, h("p", { class: "status" }, text),
+    h("div", { class: "glass skel" }, h("div", { class: "sk w1" }), h("div", { class: "sk w2" }), h("div", { class: "sk w3" }), h("div", { class: "sk w4" })),
+    h("div", { class: "glass skel" }, h("div", { class: "sk w1" }), h("div", { class: "sk w3" }), h("div", { class: "sk w2" })));
+}
+
+function setBusy(busy, kind) {
+  ["analyze", "compare", "resolveBtn"].forEach(id => $("#" + id).disabled = busy || (id === "resolveBtn" && !lastIncident));
+  $("#analyze").textContent = busy && kind === "analyze" ? "Analyzing…" : "Analyze";
+  $("#compare").textContent = busy && kind === "compare" ? "Comparing…" : "Compare memory";
+  if (busy) $("#out").replaceChildren(skeleton(kind === "compare" || $("#mem").checked ? "Recalling past incidents and asking the model…" : "Asking the model…"));
+}
+
+function sec(title, node) { return h("section", { class: "sec" }, h("h3", {}, title), node); }
+
+function planText(d) {
+  return [`Likely root cause: ${d.likely_root_cause}`, "", "Steps:", ...d.steps.map((s, i) => `${i + 1}. ${s}`), "", `Runbook: ${d.runbook}`,
+    ...(d.avoid.length ? ["", "Avoid:", ...d.avoid.map(a => `- ${a}`)] : []),
+    ...(d.matched_incident_ids.length ? ["", `Matched incidents: ${d.matched_incident_ids.join(", ")}`] : [])].join("\n");
+}
+
+function copyButton(d) {
+  const b = h("button", { type: "button", class: "copy" }, "Copy plan");
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(planText(d)); b.textContent = "Copied"; } catch (_) { b.textContent = "Copy failed"; }
+    setTimeout(() => b.textContent = "Copy plan", 1600);
+  });
+  return b;
+}
+
+function meter(level) {
+  return h("span", { class: "meter " + level, role: "img", "aria-label": "Confidence " + level }, h("i"), h("i"), h("i"), h("span", {}, "Confidence: " + level));
+}
+
+function renderResult(d, title, withMemory) {
+  const c = h("article", { class: "glass result" + (withMemory ? " with" : "") },
+    h("div", { class: "rhead" }, h("h2", {}, title), meter(d.confidence)));
+  if (d.timing) c.append(h("p", { class: "timing" }, `Answered in ${d.timing.total_s}s` + (d.memory_used ? `, recall took ${d.timing.recall_s}s` : "")));
+  if (d.memory_note) c.append(h("p", { class: "note" }, d.memory_note));
+  c.append(h("p", { class: "cause" }, d.likely_root_cause));
+  c.append(sec("Suggested steps", h("ol", { class: "steps" }, d.steps.map(s => h("li", {}, s)))));
+  c.append(sec("Runbook", h("div", { class: "runbook" }, h("code", {}, d.runbook), copyButton(d))));
+  if (d.avoid.length) c.append(sec("Avoid, this failed before", h("ul", { class: "avoid" }, d.avoid.map(a => h("li", {}, a)))));
+  if (d.matched_incident_ids.length)
+    c.append(sec("Matched past incidents", h("div", {}, d.matched_incident_ids.map(id =>
+      h("div", { class: "why" }, h("a", { class: "chip", href: "/history#" + encodeURIComponent(id) }, id), (d.why_matched || {})[id] ? h("span", {}, d.why_matched[id]) : "")))));
+  return c;
+}
+
+function renderRecalled(d) {
+  const box = h("section", { class: "glass recalled" });
+  const head = h("div", { class: "rh" }, h("h2", {}, "Recalled memories"));
+  if (!d.memory_used) return box.append(head, h("p", { class: "hint" }, "Memory is off, so nothing was recalled.")), box;
+  head.append(h("span", { class: "count" }, String(d.recalled_memories.length)));
+  box.append(head);
+  if (!d.recalled_memories.length) { box.append(h("p", { class: "hint" }, "No similar past incidents were found.")); return box; }
+  box.append(h("div", { class: "memgrid" }, d.recalled_memories.map(m =>
+    h("div", { class: "mem" }, h("a", { class: "chip", href: "/history#" + encodeURIComponent(m.incident_id) }, m.incident_id), h("p", {}, m.text)))));
+  return box;
+}
+
+function renderDelta(a, b) {
+  const parts = [h("strong", {}, "What memory changed"),
+    h("span", {}, h("em", {}, String(b.matched_incident_ids.length)), " matched incident" + (b.matched_incident_ids.length === 1 ? "" : "s")),
+    h("span", {}, h("em", {}, String(b.avoid.length)), " known failed fix" + (b.avoid.length === 1 ? "" : "es") + " to avoid"),
+    h("span", {}, "confidence ", h("em", {}, a.confidence + " → " + b.confidence))];
+  if (a.timing && b.timing) parts.push(h("span", {}, "response time ", h("em", {}, `${a.timing.total_s}s → ${b.timing.total_s}s`)));
+  return h("div", { class: "glass delta" }, parts);
+}
+
+async function run(kind) {
+  const form = readForm(); if (!form) return;
+  banner("", null); lastIncident = null; setBusy(true, kind);
+  try {
+    if (kind === "compare") {
+      const d = await api("/api/compare", form);
+      $("#out").replaceChildren(
+        h("div", { class: "results two" }, renderResult(d.without_memory, "Without memory", false), renderResult(d.with_memory, "With memory", true)),
+        renderDelta(d.without_memory, d.with_memory), renderRecalled(d.with_memory));
+      lastRunbook = d.with_memory.runbook;
+    } else {
+      const d = await api("/api/analyze", { ...form, use_memory: $("#mem").checked });
+      $("#out").replaceChildren(h("div", { class: "results" }, renderResult(d, d.memory_used ? "Suggested response, memory on" : "Suggested response, memory off", d.memory_used)), renderRecalled(d));
+      lastRunbook = d.runbook;
+    }
+    lastIncident = form;
+  } catch (e) {
+    banner("err", e.message);
+    $("#out").replaceChildren();
+  }
+  setBusy(false);
+}
+
+function renderEmpty() {
+  const svg = `<svg width="120" height="64" viewBox="0 0 120 64" aria-hidden="true"><g stroke="#6b6890" stroke-width="1.5" fill="none"><path d="M14 44L42 20 66 38 92 14"/><path d="M42 20L60 54M66 38L106 50" opacity=".5"/></g><circle cx="14" cy="44" r="6" fill="#8b5cf6"/><circle cx="42" cy="20" r="6" fill="#b9a6ff"/><circle cx="66" cy="38" r="6" fill="#5eead4"/><circle cx="92" cy="14" r="6" fill="#2dd4bf"/><circle cx="60" cy="54" r="4" fill="#6b6890"/><circle cx="106" cy="50" r="4" fill="#6b6890"/></svg>`;
+  const wrap = h("div", { class: "glass empty" });
+  wrap.insertAdjacentHTML("afterbegin", svg); // static markup written in this file, no user data
+  wrap.append(h("h2", {}, "Fix it faster than last time"),
+    h("p", {}, "Report an incident and the agent recalls what caused and fixed similar outages before."),
+    h("ol", { class: "how" },
+      [["1", "Describe the incident", "Service, severity, symptoms and the key error lines."],
+       ["2", "Recall and suggest", "Similar past incidents are recalled and cited by ID, with fixes that failed before."],
+       ["3", "Resolve to teach it", "Record the real cause and what worked, so the next outage is quicker."]]
+        .map(([n, t, s]) => h("li", {}, h("b", {}, n), h("span", {}, h("strong", {}, t), s)))));
+  $("#out").replaceChildren(wrap);
+}
+
+$("#form").addEventListener("submit", e => { e.preventDefault(); run("analyze"); });
+$("#compare").addEventListener("click", () => run("compare"));
+
+$("#resolveBtn").addEventListener("click", () => {
+  $("#cause").value = ""; $("#worked").value = ""; $("#failed").value = ""; $("#runbook").value = lastRunbook; $("#rerr").textContent = ""; setOutcome("worked");
+  $("#dlg").showModal();
+});
+$("#rcancel").addEventListener("click", () => $("#dlg").close());
+
+$("#rform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const cause = $("#cause").value.trim(), worked = $("#worked").value.trim();
+  if (!cause || !worked) { $("#rerr").textContent = "Enter the actual cause and what worked."; return; }
+  $("#rerr").textContent = "";
+  $("#rsave").disabled = true; $("#rsave").textContent = "Saving…";
+  try {
+    const d = await api("/api/resolve", { ...lastIncident, actual_cause: cause, what_worked: worked, what_failed: $("#failed").value.trim(), runbook: $("#runbook").value.trim() || "Ad-hoc (no runbook)", runbook_outcome: $("#outcome").value });
+    $("#dlg").close();
+    banner("ok", [`Saved as ${d.incident_id}. Submit a similar incident to see it recalled. `, h("a", { href: "/history#" + d.incident_id }, "View in history")]);
+    lastIncident = null; $("#resolveBtn").disabled = true;
+  } catch (err) {
+    $("#dlg").close(); banner("err", err.message);
+  }
+  $("#rsave").disabled = false; $("#rsave").textContent = "Save to memory";
+});
+
+// ---- Ask memory
+const SUGGESTIONS = ["What usually causes connection pool exhaustion?", "Which fixes have failed before?", "Which runbook should I try first for a memory leak?"];
+SUGGESTIONS.forEach(q => { const b = h("button", { type: "button" }, q); b.addEventListener("click", () => { $("#askq").value = q; askMemory(q); }); $("#asksug").append(b); });
+async function askMemory(q) {
+  $("#askbtn").disabled = true; $("#askbtn").textContent = "Asking…";
+  $("#askout").replaceChildren(h("div", { class: "glass skel", style: "margin:0" }, h("div", { class: "sk w2" }), h("div", { class: "sk w3" })));
+  try {
+    const d = await api("/api/ask", { question: q });
+    const src = d.sources.length ? d.sources.map(id => h("a", { class: "chip", href: "/history#" + encodeURIComponent(id) }, id)) : [h("small", { style: "margin:0" }, "No incidents cited")];
+    $("#askout").replaceChildren(h("div", { class: "answer" }, h("p", { class: "ans" }, d.answer), h("div", { class: "chips" }, src, h("small", {}, `${d.took_s}s`))));
+  } catch (e) { $("#askout").replaceChildren(); banner("err", e.message); }
+  $("#askbtn").disabled = false; $("#askbtn").textContent = "Ask";
+}
+$("#askform").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $("#askq").value.trim();
+  if (q.length < 3) { banner("err", "Type a question first."); return; }
+  banner("", null); askMemory(q);
+});
+
+// ---- Connection status
+async function checkHealth() {
+  const names = { hindsight: "Hindsight", groq: "Groq" };
+  for (const k in names) { $("#h-" + k + " .dot").className = "dot wait"; $("#h-" + k).title = "Checking…"; }
+  let d = null;
+  try { const r = await fetch("/api/health"); d = await r.json(); } catch (_) {}
+  for (const k in names) {
+    const s = d && d[k] ? d[k] : { ok: false, detail: "Cannot reach the server." };
+    $("#h-" + k + " .dot").className = "dot " + (s.ok ? "ok" : "bad");
+    $("#h-" + k).title = `${names[k]}: ${s.detail}`;
+  }
+}
+$("#health").addEventListener("click", checkHealth);
+
+renderEmpty();
+checkHealth();
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+[
+  {
+    "id": "INC-001",
+    "date": "2026-02-09T14:12:00Z",
+    "service": "checkout-api",
+    "severity": "SEV1",
+    "symptoms": "Checkout requests timing out, p99 latency above 30s, HTTP 503s",
+    "logs": "TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out\nFATAL: remaining connection slots are reserved",
+    "root_cause": "Database connection pool exhaustion: a new code path opened sessions and never closed them on error",
+    "steps": [
+      "Confirmed idle-in-transaction sessions in pg_stat_activity",
+      "Rolled back the release that added the code path",
+      "Wrapped session use in a context manager"
+    ],
+    "what_failed": [
+      "Restarting pods only helped for 5 minutes",
+      "Raising pool size pushed Postgres past max_connections"
+    ],
+    "runbook": "RB-DB-01 Connection pool exhaustion",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-002",
+    "date": "2026-03-03T02:40:00Z",
+    "service": "recommendation-service",
+    "severity": "SEV2",
+    "symptoms": "Pods restarting every few hours, latency rising before each restart",
+    "logs": "OOMKilled (exit code 137)\nheap usage 96% after full GC",
+    "root_cause": "Memory leak from an unbounded in-process cache of user profiles",
+    "steps": [
+      "Took a heap dump before a restart",
+      "Replaced the dictionary with an LRU cache with a size limit and TTL",
+      "Deployed and watched memory for 24 hours"
+    ],
+    "what_failed": [
+      "Raising the memory limit only delayed the crash"
+    ],
+    "runbook": "RB-APP-02 Memory leak triage",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-003",
+    "date": "2026-03-21T00:05:00Z",
+    "service": "api-gateway",
+    "severity": "SEV1",
+    "symptoms": "All HTTPS clients failing to connect, mobile app shows network error",
+    "logs": "SSL_ERROR: certificate has expired\nx509: certificate has expired or is not yet valid",
+    "root_cause": "TLS certificate expired because the auto-renewal job had been failing silently",
+    "steps": [
+      "Issued a new certificate manually",
+      "Reloaded the gateway",
+      "Fixed renewal job permissions and added a 14-day expiry alert"
+    ],
+    "what_failed": [
+      "Restarting the gateway reloaded the same expired certificate"
+    ],
+    "runbook": "RB-NET-01 Expired certificate",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-004",
+    "date": "2026-04-14T09:30:00Z",
+    "service": "logging-pipeline",
+    "severity": "SEV2",
+    "symptoms": "Log ingestion stopped, dependent services slow on writes",
+    "logs": "OSError: [Errno 28] No space left on device\n/var/log usage 100%",
+    "root_cause": "Disk full because debug logging was left on and log rotation was misconfigured",
+    "steps": [
+      "Compressed and moved old logs",
+      "Set log level back to INFO",
+      "Fixed logrotate and added an 80% disk alert"
+    ],
+    "what_failed": [
+      "Deleting open log files did not free space until the process was restarted"
+    ],
+    "runbook": "RB-INFRA-03 Disk full",
+    "runbook_outcome": "partial"
+  },
+  {
+    "id": "INC-005",
+    "date": "2026-05-07T16:55:00Z",
+    "service": "user-auth",
+    "severity": "SEV1",
+    "symptoms": "Login failures jumped to 40% right after a release",
+    "logs": "KeyError: 'JWT_PUBLIC_KEY'\nHTTP 500 on POST /login",
+    "root_cause": "Bad deploy: new release expected an environment variable missing in production",
+    "steps": [
+      "Rolled back to the previous release",
+      "Added the variable to production config",
+      "Added a startup config check and canary stage"
+    ],
+    "what_failed": [
+      "Scaling out added more broken instances"
+    ],
+    "runbook": "RB-REL-01 Rollback a bad deploy",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-006",
+    "date": "2026-06-18T12:00:00Z",
+    "service": "product-catalog",
+    "severity": "SEV2",
+    "symptoms": "Database CPU at 100% on the hour, catalog pages slow",
+    "logs": "cache miss rate 98%\nslow query: SELECT * FROM products WHERE category_id=?",
+    "root_cause": "Cache stampede: popular keys all expired at the same moment",
+    "steps": [
+      "Added random jitter to TTLs",
+      "Added a lock so only one request rebuilds a key",
+      "Pre-warmed popular keys"
+    ],
+    "what_failed": [
+      "Adding a read replica did not stop the spikes",
+      "Flushing the cache made it much worse"
+    ],
+    "runbook": "RB-CACHE-01 Cache stampede",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-007",
+    "date": "2026-07-02T11:20:00Z",
+    "service": "order-service",
+    "severity": "SEV2",
+    "symptoms": "Order creation intermittently failing with timeouts during a reporting job",
+    "logs": "HikariPool-1 - Connection is not available, request timed out after 30000ms\nactive=50 idle=0 waiting=112",
+    "root_cause": "Connection pool exhaustion: long analytics queries held connections from the shared pool",
+    "steps": [
+      "Killed the long-running report query",
+      "Moved reporting to a read replica with its own pool",
+      "Set statement_timeout to 15s"
+    ],
+    "what_failed": [
+      "Increasing maximumPoolSize raised database load",
+      "Restarting the service did not stop the report job"
+    ],
+    "runbook": "RB-DB-01 Connection pool exhaustion",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-008",
+    "date": "2026-07-29T07:45:00Z",
+    "service": "payment-service",
+    "severity": "SEV1",
+    "symptoms": "Payments failing, cannot reach the bank gateway hostname",
+    "logs": "getaddrinfo ENOTFOUND gateway.bank.internal\nTemporary failure in name resolution",
+    "root_cause": "DNS resolver overloaded after a CoreDNS config change disabled caching",
+    "steps": [
+      "Reverted the CoreDNS config",
+      "Restarted CoreDNS pods one at a time",
+      "Added DNS error rate alerts"
+    ],
+    "what_failed": [
+      "Hardcoding the IP broke when the provider rotated addresses"
+    ],
+    "runbook": "RB-NET-02 DNS resolution failures",
+    "runbook_outcome": "partial"
+  },
+  {
+    "id": "INC-009",
+    "date": "2026-08-16T22:10:00Z",
+    "service": "notification-worker",
+    "severity": "SEV3",
+    "symptoms": "Worker memory climbs steadily, then pods are killed",
+    "logs": "OOMKilled\nMaxListenersExceededWarning: 11 message listeners added",
+    "root_cause": "Memory leak: a new event listener was registered on every reconnect",
+    "steps": [
+      "Compared heap snapshots",
+      "Removed listeners on disconnect",
+      "Added a memory growth alert"
+    ],
+    "what_failed": [
+      "Scheduled nightly restarts hid the problem for a week"
+    ],
+    "runbook": "RB-APP-02 Memory leak triage",
+    "runbook_outcome": "partial"
+  },
+  {
+    "id": "INC-010",
+    "date": "2026-09-05T18:00:00Z",
+    "service": "email-queue",
+    "severity": "SEV2",
+    "symptoms": "Emails delayed by hours, queue depth rising",
+    "logs": "consumer lag 240000\nMessage processing failed, requeueing (attempt 57)",
+    "root_cause": "Poison message was requeued forever and blocked consumers",
+    "steps": [
+      "Moved the bad message to a dead-letter queue",
+      "Added a retry limit",
+      "Scaled consumers to drain the backlog"
+    ],
+    "what_failed": [
+      "Adding consumers before removing the bad message did nothing"
+    ],
+    "runbook": "RB-MQ-01 Queue backlog",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-011",
+    "date": "2026-10-12T05:15:00Z",
+    "service": "orders-database",
+    "severity": "SEV1",
+    "symptoms": "Database rejects writes, replication lag growing",
+    "logs": "PANIC: could not write to file pg_wal: No space left on device",
+    "root_cause": "Disk full: an abandoned replication slot stopped WAL files from being removed",
+    "steps": [
+      "Dropped the inactive replication slot",
+      "Expanded the volume",
+      "Added alerts for slot lag and disk usage"
+    ],
+    "what_failed": [
+      "Manually deleting WAL files is unsafe and was stopped",
+      "Restarting Postgres failed with no free space"
+    ],
+    "runbook": "RB-DB-02 WAL disk growth",
+    "runbook_outcome": "failed"
+  },
+  {
+    "id": "INC-012",
+    "date": "2026-11-20T13:35:00Z",
+    "service": "shipping-integration",
+    "severity": "SEV3",
+    "symptoms": "Shipping labels not generated, many 429 responses",
+    "logs": "HTTP 429 Too Many Requests\nRetry-After: 60",
+    "root_cause": "Retry storm: immediate retries exceeded the carrier API rate limit",
+    "steps": [
+      "Added exponential backoff with jitter",
+      "Honoured the Retry-After header",
+      "Added a circuit breaker"
+    ],
+    "what_failed": [
+      "Retrying faster extended the block"
+    ],
+    "runbook": "RB-API-01 Third-party rate limits",
+    "runbook_outcome": "worked"
+  },
+  {
+    "id": "INC-013",
+    "date": "2026-12-19T08:31:26Z",
+    "service": "payment services",
+    "severity": "SEV3",
+    "symptoms": "server loss",
+    "logs": "",
+    "root_cause": "payment",
+    "steps": [
+      "internet"
+    ],
+    "what_failed": [
+      "money transaction"
+    ],
+    "runbook": "Revert CoreDNS configuration changes, restart CoreDNS pods, and enable DNS error rate alerts as done in incident INC-008",
+    "runbook_outcome": "worked"
+  }
+]

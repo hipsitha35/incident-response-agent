@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident History</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090814;--ink:#eceaf8;--mute:#9895b8;--faint:#6b6890;--purple:#8b5cf6;--violet:#b9a6ff;--teal:#2dd4bf;--coral:#fb7185;--amber:#fbbf24;
+--line:rgba(255,255,255,.10);--sans:"Sora","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+radial-gradient(640px 460px at 6% -4%,rgba(139,92,246,.34),transparent 70%),
+radial-gradient(560px 420px at 98% 6%,rgba(45,212,191,.20),transparent 70%),
+radial-gradient(720px 520px at 55% 108%,rgba(139,92,246,.18),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%)}
+a{color:var(--teal)}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:18px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 26px 60px -24px rgba(0,0,0,.7);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:22px;padding:12px 28px;border-bottom:1px solid var(--line);background:rgba(9,8,20,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand b{display:block;font-size:16px;font-weight:700}
+.brand small{display:block;color:var(--mute);font-size:12px;margin-top:-2px}
+nav{display:flex;gap:4px;margin-right:auto;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+nav a{color:var(--mute);text-decoration:none;padding:6px 14px;border-radius:9px;font-weight:500}
+nav a.active{color:var(--ink);background:rgba(255,255,255,.09)}
+nav a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:28px 28px 60px}
+@media(max-width:700px){main{padding:18px 14px 48px}.top{position:static;padding:10px 14px;flex-wrap:wrap}}
+h1{font-size:26px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 20px}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=search]{flex:1;min-width:220px;background:rgba(0,0,0,.30);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:10px 14px;font:inherit}
+input[type=search]:focus{outline:none;border-color:rgba(45,212,191,.45);box-shadow:0 0 0 3px rgba(45,212,191,.14)}
+::placeholder{color:var(--faint)}
+.seg{display:flex;gap:6px}
+.seg button{font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;padding:8px 13px;border-radius:10px;color:var(--mute);background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{color:var(--c,var(--ink));border-color:var(--c,rgba(255,255,255,.4));background:color-mix(in srgb,var(--c,#fff) 13%,transparent)}
+.s1{--c:var(--coral)}.s2{--c:var(--amber)}.s3{--c:var(--teal)}.s4{--c:var(--violet)}
+#count{color:var(--mute);font-size:13px;margin:0 0 6px}
+.month{margin:26px 0 10px;font-size:13px;font-weight:600;color:var(--mute)}
+.tl{position:relative;padding-left:30px}
+.tl::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:1px;background:linear-gradient(var(--line),transparent)}
+.inc{position:relative;margin-bottom:12px;padding:0}
+.inc::before{content:"";position:absolute;left:-26px;top:22px;width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);border:2px solid var(--bg)}
+.inc.target{border-color:var(--teal);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px var(--teal),0 0 50px -16px var(--teal)}
+summary{list-style:none;cursor:pointer;padding:16px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:5px 14px;align-items:center;border-radius:18px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:rgba(255,255,255,.025)}
+.id{font:700 13px var(--mono);color:#ddd6fe}
+.svc{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meta{color:var(--mute);font-size:12.5px}
+.sym{grid-column:1/-1;color:#cfcde6;font-size:13.5px}
+.badge{font:600 11.5px var(--sans);padding:2px 9px;border-radius:99px;border:1px solid var(--c);color:var(--c)}
+.badge.new{--c:var(--violet);background:rgba(139,92,246,.18)}
+.body{padding:4px 20px 20px;border-top:1px solid var(--line)}
+.body h3{font-size:12.5px;color:var(--mute);margin:16px 0 6px;font-weight:600}
+.body p{margin:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+ul.ck{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+ul.ck li{position:relative;padding-left:24px}
+ul.ck li::before{position:absolute;left:0;font-weight:700}
+ul.ok li::before{content:"✓";color:var(--teal)}
+ul.bad li::before{content:"✕";color:var(--coral)}
+.none{color:var(--faint)}
+pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 var(--mono);background:rgba(0,0,0,.32);padding:11px 13px;border-radius:11px;border:1px solid var(--line)}
+.rb{font:600 13px var(--mono);color:var(--teal);padding:4px 10px;border-radius:9px;background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.3)}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+/* runbook scoreboard */
+.board{padding:20px 22px;margin:4px 0 8px}
+.board h2{font-size:15px;margin:0 0 2px;font-weight:600}
+.board .hint{margin:0 0 12px;color:var(--mute);font-size:13px}
+.rbrow{display:grid;grid-template-columns:minmax(150px,1.2fr) 2fr auto;gap:6px 16px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-top:1px solid var(--line);padding:11px 4px;border-radius:0}
+.rbrow:hover{background:rgba(255,255,255,.03)}
+.rbname{font:600 12.5px var(--mono);color:var(--teal);overflow-wrap:anywhere}
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}
+.bar i{display:block}.bar .w{background:var(--teal)}.bar .p{background:var(--amber)}.bar .f{background:var(--coral)}
+.rbtxt{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.rbtxt b{color:var(--ink);font-weight:600}
+@media(max-width:700px){.rbrow{grid-template-columns:1fr}.rbtxt{white-space:normal}}
+.oc{font:600 11.5px var(--sans);padding:2px 9px;border-radius:99px;border:1px solid var(--c);color:var(--c);margin-left:8px}
+.oc.worked{--c:var(--teal)}.oc.partial{--c:var(--amber)}.oc.failed{--c:var(--coral)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)" opacity=".18"/><rect x=".5" y=".5" width="33" height="33" rx="9.5" fill="none" stroke="url(#lg)"/><path d="M9 22l6-9 5 6 5-9" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="22" r="2.4" fill="#8b5cf6"/><circle cx="15" cy="13" r="2.4" fill="#b9a6ff"/><circle cx="20" cy="19" r="2.4" fill="#5eead4"/><circle cx="25" cy="10" r="2.4" fill="#2dd4bf"/></svg>
+    <div><b>Incident Console</b><small>it remembers every outage</small></div>
+  </a>
+  <nav><a href="/">Console</a><a class="active" href="/history">History</a></nav>
+</header>
+<main>
+  <h1>Incident history</h1>
+  <p class="sub" id="sub">Everything the agent can remember, newest first.</p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search by ID, service, symptom or cause" aria-label="Search incidents">
+    <div class="seg" id="sevs" role="group" aria-label="Filter by severity">
+      <button type="button" aria-pressed="true" data-sev="">All</button>
+      <button type="button" class="s1" aria-pressed="false" data-sev="SEV1">SEV1</button>
+      <button type="button" class="s2" aria-pressed="false" data-sev="SEV2">SEV2</button>
+      <button type="button" class="s3" aria-pressed="false" data-sev="SEV3">SEV3</button>
+      <button type="button" class="s4" aria-pressed="false" data-sev="SEV4">SEV4</button>
+    </div>
+  </div>
+  <section class="glass board" id="board" hidden>
+    <h2>Runbook scoreboard</h2>
+    <p class="hint">How each runbook performed when it was used. Select one to filter the timeline.</p>
+    <div id="rbrows"></div>
+  </section>
+  <p id="count" aria-live="polite"></p>
+  <div id="list"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  kids.flat().forEach(k => e.append(k instanceof Node ? k : document.createTextNode(String(k))));
+  return e;
+}
+const SEEDED = 12; // incidents.json ships with 12 seeded incidents; higher numbers were resolved in the console
+let all = [], sev = "";
+
+function checks(items, cls, emptyText) {
+  return items.length ? h("ul", { class: "ck " + cls }, items.map(i => h("li", {}, i))) : h("p", { class: "none" }, emptyText);
+}
+
+const OUTCOME = { worked: "Worked", partial: "Partly worked", failed: "Did not work" };
+
+function card(i) {
+  const oc = OUTCOME[i.runbook_outcome] ? i.runbook_outcome : "worked";
+  const n = Number((i.id.match(/\d+/) || [0])[0]);
+  const d = h("details", { class: "glass inc s" + i.severity.slice(-1), id: i.id });
+  d.append(h("summary", {},
+    h("span", { class: "id" }, i.id),
+    h("span", { class: "svc" }, i.service, h("span", { class: "badge s" + i.severity.slice(-1) }, i.severity), n > SEEDED ? h("span", { class: "badge new" }, "Resolved in console") : ""),
+    h("span", { class: "meta" }, new Date(i.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })),
+    h("span", { class: "sym" }, i.symptoms)));
+  const b = h("div", { class: "body" }, h("h3", {}, "Root cause"), h("p", {}, i.root_cause),
+    h("div", { class: "cols" },
+      h("div", {}, h("h3", {}, "What worked"), checks(i.steps, "ok", "Nothing recorded.")),
+      h("div", {}, h("h3", {}, "What failed"), checks(i.what_failed, "bad", "No failed fixes recorded."))),
+    h("h3", {}, "Runbook"), h("div", {}, h("span", { class: "rb" }, i.runbook), h("span", { class: "oc " + oc }, OUTCOME[oc])));
+  if (i.logs) b.append(h("h3", {}, "Logs"), h("pre", {}, i.logs));
+  d.append(b);
+  return d;
+}
+
+function render() {
+  const q = $("#q").value.trim().toLowerCase();
+  const rows = all.filter(i => (!sev || i.severity === sev) &&
+    (!q || [i.id, i.service, i.symptoms, i.root_cause, i.runbook].some(t => t.toLowerCase().includes(q))));
+  $("#count").textContent = `${rows.length} of ${all.length} incidents`;
+  const out = [];
+  let month = "", tl = null;
+  for (const i of rows) {
+    const m = new Date(i.date).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    if (m !== month) { month = m; out.push(h("h2", { class: "month" }, m)); tl = h("div", { class: "tl" }); out.push(tl); }
+    tl.append(card(i));
+  }
+  $("#list").replaceChildren(...(out.length ? out : [h("div", { class: "glass empty" }, "No incidents match.")]));
+  highlight();
+}
+
+function highlight() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && document.getElementById(id);
+  if (el) { el.open = true; el.classList.add("target"); el.scrollIntoView({ block: "center" }); }
+}
+
+function renderBoard(rows) {
+  if (!rows.length) return;
+  $("#board").hidden = false;
+  $("#rbrows").replaceChildren(...rows.map(r => {
+    const pct = n => (100 * n / r.uses) + "%";
+    const b = h("button", { type: "button", class: "rbrow", title: "Show incidents that used this runbook" },
+      h("span", { class: "rbname" }, r.runbook),
+      h("span", { class: "bar", role: "img", "aria-label": `${r.worked} worked, ${r.partial} partly, ${r.failed} did not work` },
+        h("i", { class: "w", style: "width:" + pct(r.worked) }), h("i", { class: "p", style: "width:" + pct(r.partial) }), h("i", { class: "f", style: "width:" + pct(r.failed) })),
+      h("span", { class: "rbtxt" }, h("b", {}, `${r.worked} of ${r.uses}`), ` worked, ${r.failed_fixes} failed fix${r.failed_fixes === 1 ? "" : "es"} noted`));
+    b.addEventListener("click", () => { $("#q").value = r.runbook; render(); $("#count").scrollIntoView({ block: "start" }); });
+    return b;
+  }));
+}
+
+async function loadBoard() {
+  try { const res = await fetch("/api/runbooks"); if (res.ok) renderBoard(await res.json()); } catch (_) {}
+}
+
+async function load() {
+  try {
+    const res = await fetch("/api/incidents");
+    if (!res.ok) throw new Error();
+    all = await res.json();
+    const services = new Set(all.map(i => i.service)).size, sev1 = all.filter(i => i.severity === "SEV1").length;
+    $("#sub").textContent = `${all.length} incidents across ${services} services, ${sev1} at SEV1. Newest first.`;
+    render();
+    loadBoard();
+  } catch (_) {
+    $("#list").replaceChildren(h("div", { class: "glass empty" }, "Could not load incidents. Is the server running?"));
+  }
+}
+$("#q").addEventListener("input", render);
+document.querySelectorAll("#sevs button").forEach(b => b.addEventListener("click", () => {
+  sev = b.dataset.sev;
+  document.querySelectorAll("#sevs button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+window.addEventListener("hashchange", () => { document.querySelectorAll(".target").forEach(e => e.classList.remove("target")); highlight(); });
+load();
+</script>
+</body>
+</html>
